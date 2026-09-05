@@ -1,0 +1,16 @@
+# Example fusebox config.
+# Each [rooms.<room>.<light>] is one WLED controller address
+# and becomes one file at /<room>/<light> in the mounted fs.
+# Each room also gets a control file at /<room>/all.
+
+[rooms.living.couch]
+address = "192.168.1.10"
+
+[rooms.living.lamp]
+address = "192.168.1.11"
+
+[rooms.kitchen.ceiling]
+address = "kitchen.local"
+
+[rooms.bedroom.strip]
+address = "192.168.1.20"
