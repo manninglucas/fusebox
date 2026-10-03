@@ -135,10 +135,10 @@ address = "192.168.1.10"
 
 func TestExampleConfigLoads(t *testing.T) {
 	// Guards the shipped example against schema drift.
-	if _, err := os.Stat("../../lights.toml.example"); err != nil {
+	if _, err := os.Stat("../lights.toml.example"); err != nil {
 		t.Skip("example file not found relative to src/")
 	}
-	cfg, err := LoadConfig("../../lights.toml.example")
+	cfg, err := LoadConfig("../lights.toml.example")
 	if err != nil {
 		t.Fatalf("example config must load: %v", err)
 	}

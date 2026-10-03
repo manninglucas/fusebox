@@ -32,7 +32,7 @@ func TestLightNodeReadWrite(t *testing.T) {
 
 	// Initial read shows defaults.
 	res, errno := n.Read(testCtx, nil, make([]byte, 4096), 0)
-	if got := readAll(t, res, errno); got != "address=1.2.3.4\npower=off\nbrightness=128\n" {
+	if got := readAll(t, res, errno); got != "address=1.2.3.4\npower=off\nbrightness=128\ncolor=#FFFFFF\n" {
 		t.Fatalf("initial Read = %q", got)
 	}
 
@@ -41,13 +41,13 @@ func TestLightNodeReadWrite(t *testing.T) {
 		t.Fatalf("Write errno = %v", errno)
 	}
 	res, errno = n.Read(testCtx, nil, make([]byte, 4096), 0)
-	if got := readAll(t, res, errno); got != "address=1.2.3.4\npower=on\nbrightness=200\n" {
+	if got := readAll(t, res, errno); got != "address=1.2.3.4\npower=on\nbrightness=200\ncolor=#FFFFFF\n" {
 		t.Fatalf("after Write Read = %q", got)
 	}
 
 	// Offset reads return slices (needed for large reads / page cache).
 	res, errno = n.Read(testCtx, nil, make([]byte, 4096), 8)
-	full := "address=1.2.3.4\npower=on\nbrightness=200\n"
+	full := "address=1.2.3.4\npower=on\nbrightness=200\ncolor=#FFFFFF\n"
 	if got := readAll(t, res, errno); got != full[8:] {
 		t.Fatalf("offset Read = %q, want %q", got, full[8:])
 	}
@@ -71,8 +71,20 @@ func TestLightNodeBadWrite(t *testing.T) {
 	if _, errno := n.Write(testCtx, nil, []byte("blabla"), 0); errno != syscall.EINVAL {
 		t.Fatalf("bad Write errno = %v, want EINVAL", errno)
 	}
-	if st.Power || st.Brightness != 128 {
+	if st.Power || st.Brightness != 128 || st.Color != (RGB{255, 255, 255}) {
 		t.Fatal("bad write must not mutate state")
+	}
+}
+
+func TestLightNodeColorWrite(t *testing.T) {
+	st := newLightState("living", "couch", "1.2.3.4")
+	n := &LightNode{state: st}
+	if _, errno := n.Write(testCtx, nil, []byte("red"), 0); errno != 0 {
+		t.Fatalf("Write errno = %v", errno)
+	}
+	res, errno := n.Read(testCtx, nil, make([]byte, 4096), 0)
+	if got := readAll(t, res, errno); got != "address=1.2.3.4\npower=on\nbrightness=128\ncolor=#FF0000\n" {
+		t.Fatalf("after color Write Read = %q", got)
 	}
 }
 
@@ -109,8 +121,8 @@ func TestRoomAllNodeFanOut(t *testing.T) {
 	// Read lists one line per light, sorted by construction order.
 	res, errno := n.Read(testCtx, nil, make([]byte, 4096), 0)
 	got := readAll(t, res, errno)
-	want := "couch: power=off brightness=128 address=1.1.1.1\n" +
-		"lamp: power=off brightness=128 address=2.2.2.2\n"
+	want := "couch: power=off brightness=128 color=#FFFFFF address=1.1.1.1\n" +
+		"lamp: power=off brightness=128 color=#FFFFFF address=2.2.2.2\n"
 	if got != want {
 		t.Fatalf("RoomAll Read = %q, want %q", got, want)
 	}
